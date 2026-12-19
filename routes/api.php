@@ -72,7 +72,10 @@ Route::prefix('cashier')->middleware(['auth:sanctum', 'role:cashier'])->group(
 // order-status route
 Route::get('/orders-status', [\App\Http\Controllers\Api\OrderStatusController::class, 'index']);
 
+// auth route
 Route::post('/auth/login', [\App\Http\Controllers\Api\Auth\AuthController::class, 'login']);
 Route::post('/auth/logout', [\App\Http\Controllers\Api\Auth\AuthController::class, 'logout'])->middleware('auth:sanctum');
+// customer register
+Route::post("/auth/register", [\App\Http\Controllers\Api\Auth\AuthController::class, 'register']);
 
 Route::get("/me", [\App\Http\Controllers\Api\Auth\UserController::class, 'me'])->middleware('auth:sanctum');
