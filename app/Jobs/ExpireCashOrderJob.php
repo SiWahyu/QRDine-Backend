@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Order;
+use App\Support\CurrentRestaurant;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -17,12 +18,26 @@ class ExpireCashOrderJob implements ShouldQueue
      */
     public function handle(): void
     {
-        if ($this->order->payment_status !== 'pending') {
+        $order = Order::withoutGlobalScopes()->find($this->order->id);
+
+        if (! $order) {
             return;
         }
 
-        $this->order->update([
-            'status' => 'cancelled',
-        ]);
+        $currentRestaurant = app(CurrentRestaurant::class);
+        $previousRestaurantId = $currentRestaurant->id();
+        $currentRestaurant->set((int) $order->restaurant_id);
+
+        try {
+            if ($order->payment_status !== 'pending') {
+                return;
+            }
+
+            $order->update([
+                'status' => 'cancelled',
+            ]);
+        } finally {
+            $currentRestaurant->set($previousRestaurantId);
+        }
     }
 }

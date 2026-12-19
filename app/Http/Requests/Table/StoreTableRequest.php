@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Table;
 
+use App\Support\CurrentRestaurant;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTableRequest extends FormRequest
 {
@@ -22,13 +24,13 @@ class StoreTableRequest extends FormRequest
      */
     public function rules(): array
     {
-
         return [
             'number' => [
                 'required',
                 'string',
                 'max:20',
-                'unique:tables,number',
+                Rule::unique('tables', 'number')
+                    ->where(fn ($query) => $query->where('restaurant_id', app(CurrentRestaurant::class)->id())),
             ],
         ];
     }

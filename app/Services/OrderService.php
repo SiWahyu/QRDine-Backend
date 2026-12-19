@@ -13,6 +13,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use function Illuminate\Support\now;
 
@@ -26,11 +27,19 @@ class OrderService
                 ->findOrFail($data->tableId);
 
             $menuIds = collect($data->items)
-                ->pluck('menu_id');
+                ->pluck('menu_id')
+                ->unique();
 
             $menus = Menu::whereIn('id', $menuIds)
+                ->where('restaurant_id', $table->restaurant_id)
                 ->get()
                 ->keyBy('id');
+
+            if ($menus->count() !== $menuIds->count()) {
+                throw ValidationException::withMessages([
+                    'items' => ['One or more menus do not belong to this restaurant.'],
+                ]);
+            }
 
             $subtotal = 0;
 
@@ -109,8 +118,15 @@ class OrderService
             strtoupper(Str::random(4));
     }
 
-    public function cancel(Order $order): Order
+    public function cancel(string $orderNumber): Order
+
     {
+        logger()->debug('Cancel Order Lookup', [
+            'order_number' => $orderNumber,
+            'restaurant_id' => app(\App\Support\CurrentRestaurant::class)->id(),
+        ]);
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+
         if ($order->status !== 'pending' || $order->payment_status !== 'pending') {
             throw new UnprocessableEntityHttpException(
                 'Order cannot be cancelled.'

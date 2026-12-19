@@ -4,6 +4,7 @@ namespace App\DTOs;
 
 use App\Http\Requests\Table\StoreTableRequest;
 use App\Http\Requests\Table\UpdateTableRequest;
+use App\Support\CurrentRestaurant;
 
 class TableData
 {
@@ -13,7 +14,7 @@ class TableData
     public static function fromRequest(StoreTableRequest|UpdateTableRequest $request): self
     {
         return new self(
-            restaurantId: $request->integer('restaurant_id'),
+            restaurantId: app(CurrentRestaurant::class)->id() ?? 0,
             number: $request->string('number')->toString()
         );
     }

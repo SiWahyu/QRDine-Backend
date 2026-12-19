@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Category;
 
+use App\Support\CurrentRestaurant;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -24,7 +25,14 @@ class UpdateCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:100', Rule::unique('categories')->ignore($this->category->id)],
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('categories', 'name')
+                    ->where(fn ($query) => $query->where('restaurant_id', app(CurrentRestaurant::class)->id()))
+                    ->ignore($this->category->id),
+            ],
             'is_active' => ['required', 'boolean'],
         ];
     }

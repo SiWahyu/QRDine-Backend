@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\DTOs\UserData;
 use App\Models\User;
+use App\Support\CurrentRestaurant;
 use Illuminate\Support\Facades\Hash;
 
 class UserService
@@ -15,6 +16,7 @@ class UserService
     {
 
         return User::query()
+            ->where('restaurant_id', app(CurrentRestaurant::class)->id())
             ->with('roles')
             ->latest()
             ->get([
@@ -29,6 +31,7 @@ class UserService
     {
 
         $user = User::create([
+            'restaurant_id' => app(CurrentRestaurant::class)->id(),
             'name' => $data->name,
             'email' => $data->email,
             'password' => Hash::make($data->password)

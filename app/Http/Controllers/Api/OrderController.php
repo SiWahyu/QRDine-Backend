@@ -13,9 +13,8 @@ class OrderController extends Controller
 {
     public function __construct(private readonly  OrderService $orderService) {}
 
-    public function show(string $orderNumber)
+    public function show(string $token, string $orderNumber)
     {
-
         $order = $this->orderService->show($orderNumber);
 
         return response()->json([
@@ -36,9 +35,9 @@ class OrderController extends Controller
         ], 201);
     }
 
-    public function cancel(Order $order)
+    public function cancel(string $token, string $orderNumber)
     {
-        $order = $this->orderService->cancel($order);
+        $order = $this->orderService->cancel($orderNumber);
 
         return response()->json([
             'message' => 'Order cancelled successfully.',

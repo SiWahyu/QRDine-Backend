@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Order;
 
+use App\Support\CurrentRestaurant;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreOrderRequest extends FormRequest
 {
@@ -22,8 +24,15 @@ class StoreOrderRequest extends FormRequest
      */
     public function rules(): array
     {
+        $restaurantId = app(CurrentRestaurant::class)->id();
+
         return [
-            'table_id' => ['required', 'exists:tables,id'],
+            'table_id' => [
+                'required',
+                Rule::exists('tables', 'id')
+                    ->where('restaurant_id', $restaurantId)
+                    ->whereNull('deleted_at'),
+            ],
 
             'customer_name' => ['required', 'string', 'max:100'],
 
@@ -47,7 +56,9 @@ class StoreOrderRequest extends FormRequest
 
             'items.*.menu_id' => [
                 'required',
-                'exists:menus,id'
+                Rule::exists('menus', 'id')
+                    ->where('restaurant_id', $restaurantId)
+                    ->whereNull('deleted_at'),
             ],
 
             'items.*.quantity' => [

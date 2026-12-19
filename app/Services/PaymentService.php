@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Support\CurrentRestaurant;
 use Midtrans\Config;
 use Midtrans\Notification;
 use Midtrans\Snap;
@@ -60,33 +61,43 @@ class PaymentService
         $fraudStatus = $data['fraud_status'] ?? null;
 
 
-        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        $order = Order::withoutGlobalScopes()
+            ->where('order_number', $orderNumber)
+            ->firstOrFail();
 
-        if ($order->payment_status === 'paid') {
-            return;
-        }
+        $currentRestaurant = app(CurrentRestaurant::class);
+        $previousRestaurantId = $currentRestaurant->id();
+        $currentRestaurant->set((int) $order->restaurant_id);
 
-        if ($transactionStatus === 'capture' && $fraudStatus === 'accept') {
-            $this->orderService->markAsPaid($order);
-            return;
-        }
+        try {
+            if ($order->payment_status === 'paid') {
+                return;
+            }
 
-        if ($transactionStatus === 'settlement') {
-            $this->orderService->markAsPaid($order);
+            if ($transactionStatus === 'capture' && $fraudStatus === 'accept') {
+                $this->orderService->markAsPaid($order);
+                return;
+            }
 
-            return;
-        }
+            if ($transactionStatus === 'settlement') {
+                $this->orderService->markAsPaid($order);
 
-        if (
-            in_array($transactionStatus, [
-                'cancel',
-                'deny',
-                'expire',
-            ])
-        ) {
-            $order->update([
-                'status' => 'cancelled',
-            ]);
+                return;
+            }
+
+            if (
+                in_array($transactionStatus, [
+                    'cancel',
+                    'deny',
+                    'expire',
+                ])
+            ) {
+                $order->update([
+                    'status' => 'cancelled',
+                ]);
+            }
+        } finally {
+            $currentRestaurant->set($previousRestaurantId);
         }
     }
 }

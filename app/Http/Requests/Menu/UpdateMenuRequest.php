@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Menu;
 
+use App\Support\CurrentRestaurant;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,14 +28,18 @@ class UpdateMenuRequest extends FormRequest
             'category_id' => [
                 'required',
                 'integer',
-                Rule::exists('categories', 'id'),
+                Rule::exists('categories', 'id')
+                    ->where('restaurant_id', app(CurrentRestaurant::class)->id())
+                    ->whereNull('deleted_at'),
             ],
 
             'name' => [
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('menus', 'name')->ignore($this->menu),
+                Rule::unique('menus', 'name')
+                    ->where(fn ($query) => $query->where('restaurant_id', app(CurrentRestaurant::class)->id()))
+                    ->ignore($this->menu->id),
             ],
 
             'description' => [

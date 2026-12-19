@@ -9,6 +9,7 @@ use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Resources\Admin\UserResource;
 use App\Models\User;
 use App\Services\Admin\UserService;
+use App\Support\CurrentRestaurant;
 use Illuminate\Http\Request;
 
 class UserController extends Controller
@@ -38,6 +39,11 @@ class UserController extends Controller
 
     public function update(User $user, UpdateUserRequest $request)
     {
+        $currentRestaurantId = app(CurrentRestaurant::class)->id();
+
+        if ($currentRestaurantId === null || (int) $user->restaurant_id !== $currentRestaurantId) {
+            abort(404);
+        }
 
         $data = UserData::fromRequest($request);
 
@@ -50,6 +56,12 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
+        $currentRestaurantId = app(CurrentRestaurant::class)->id();
+
+        if ($currentRestaurantId === null || (int) $user->restaurant_id !== $currentRestaurantId) {
+            abort(404);
+        }
+
         $this->userService->delete($user);
         return response()->json([
             'message' => 'User deleted successfully',

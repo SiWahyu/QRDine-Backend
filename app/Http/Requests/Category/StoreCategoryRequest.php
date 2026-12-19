@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Category;
 
+use App\Support\CurrentRestaurant;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCategoryRequest extends FormRequest
 {
@@ -23,7 +25,13 @@ class StoreCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:100', 'unique:categories,name'],
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('categories', 'name')
+                    ->where(fn ($query) => $query->where('restaurant_id', app(CurrentRestaurant::class)->id())),
+            ],
             'is_active' => ['required', 'boolean'],
         ];
     }
