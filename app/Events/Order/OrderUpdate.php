@@ -3,9 +3,7 @@
 namespace App\Events\Order;
 
 use App\Models\Order;
-use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -20,10 +18,15 @@ class OrderUpdate implements ShouldBroadcast
      */
     public function __construct(public Order $order) {}
 
+    /**
+     * Get the channels the event should broadcast on.
+     *
+     * @return array<int, PrivateChannel>
+     */
     public function broadcastOn(): array
     {
         return [
-            new Channel("orders")
+            new PrivateChannel("restaurant.{$this->order->restaurant_id}.orders"),
         ];
     }
 

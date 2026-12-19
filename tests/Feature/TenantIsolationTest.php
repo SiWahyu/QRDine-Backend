@@ -343,14 +343,20 @@ class TenantIsolationTest extends TestCase
         $table = $this->createTable($restaurant);
         $order = $this->createOrder($restaurant, $table, $menu);
 
-        if (! class_exists(\Midtrans\Notification::class, false)) {
-            \Mockery::mock('alias:Midtrans\Notification');
-        }
+        config()->set('midtrans.server_key', 'test-server-key');
 
         app(CurrentRestaurant::class)->set(null);
 
+        $signature = hash(
+            'sha512',
+            $order->order_number . '200' . '23000.00' . 'test-server-key'
+        );
+
         $this->postJson('/api/payments/midtrans/notification', [
             'order_id' => $order->order_number,
+            'status_code' => '200',
+            'gross_amount' => '23000.00',
+            'signature_key' => $signature,
             'transaction_status' => 'settlement',
             'fraud_status' => 'accept',
         ])->assertOk();

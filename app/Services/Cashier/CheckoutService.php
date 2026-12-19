@@ -4,6 +4,7 @@ namespace App\Services\Cashier;
 
 use App\Models\Order;
 use App\Services\OrderService;
+use App\Support\CurrentRestaurant;
 
 class CheckoutService
 {
@@ -15,6 +16,7 @@ class CheckoutService
         $order = Order::query()
             ->select([
                 'id',
+                'restaurant_id',
                 'order_number',
                 'customer_name',
                 'payment_method',
@@ -32,6 +34,18 @@ class CheckoutService
             ])
             ->where('order_number', $order_number)
             ->firstOrFail();
+
+        $currentRestaurantId = app(CurrentRestaurant::class)->id();
+        $userRestaurantId = auth()->user()?->restaurant_id;
+
+        if (
+            $currentRestaurantId === null
+            || $userRestaurantId === null
+            || (int) $userRestaurantId !== (int) $currentRestaurantId
+            || (int) $order->restaurant_id !== (int) $currentRestaurantId
+        ) {
+            abort(404);
+        }
 
         return $order;
     }

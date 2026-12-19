@@ -18,17 +18,18 @@ class ExpireCashOrderJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $order = Order::withoutGlobalScopes()->find($this->order->id);
-
-        if (! $order) {
-            return;
-        }
-
         $currentRestaurant = app(CurrentRestaurant::class);
-        $previousRestaurantId = $currentRestaurant->id();
-        $currentRestaurant->set((int) $order->restaurant_id);
+        $currentRestaurant->set(null);
 
         try {
+            $order = Order::withoutGlobalScopes()->find($this->order->id);
+
+            if (! $order) {
+                return;
+            }
+
+            $currentRestaurant->set((int) $order->restaurant_id);
+
             if ($order->payment_status !== 'pending') {
                 return;
             }
@@ -37,7 +38,7 @@ class ExpireCashOrderJob implements ShouldQueue
                 'status' => 'cancelled',
             ]);
         } finally {
-            $currentRestaurant->set($previousRestaurantId);
+            $currentRestaurant->set(null);
         }
     }
 }

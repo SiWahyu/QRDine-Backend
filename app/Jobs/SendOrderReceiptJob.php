@@ -21,13 +21,14 @@ class SendOrderReceiptJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $order = Order::withoutGlobalScopes()->findOrFail($this->orderId);
-
         $currentRestaurant = app(CurrentRestaurant::class);
-        $previousRestaurantId = $currentRestaurant->id();
-        $currentRestaurant->set((int) $order->restaurant_id);
+        $currentRestaurant->set(null);
 
         try {
+            $order = Order::withoutGlobalScopes()->findOrFail($this->orderId);
+
+            $currentRestaurant->set((int) $order->restaurant_id);
+
             $order->load([
                 'table',
                 'items.menu',
@@ -36,7 +37,7 @@ class SendOrderReceiptJob implements ShouldQueue
             Mail::to($order->customer_email)
                 ->send(new OrderReceiptMail($order));
         } finally {
-            $currentRestaurant->set($previousRestaurantId);
+            $currentRestaurant->set(null);
         }
     }
 }
