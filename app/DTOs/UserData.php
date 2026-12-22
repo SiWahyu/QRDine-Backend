@@ -11,7 +11,7 @@ class UserData
         public string $name,
         public string $email,
         public string $role,
-        public string $password
+        public ?string $password = null
     ) {}
 
     public static function fromRequest(StoreUserRequest|UpdateUserRequest $request): self
@@ -20,7 +20,7 @@ class UserData
             name: $request->string('name')->toString(),
             email: $request->string('email')->toString(),
             role: $request->string('role')->toString(),
-            password: $request->string('password')->toString()
+            password: $request->filled('password') ? $request->string('password')->toString() : null
         );
     }
 }

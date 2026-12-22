@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\CurrentRestaurant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
@@ -325,5 +326,113 @@ class AdminAuthorizationTest extends TestCase
             ['name' => 'Admin Renamed']
         ))->assertOk();
         $this->assertSame('Admin Renamed', $admin->fresh()->name);
+    }
+
+    public function test_admin_can_update_user_without_changing_password_when_password_is_omitted_or_empty(): void
+    {
+        $restaurant = $this->createRestaurant('Restoran A');
+        $admin = $this->createStaff($restaurant, 'admin');
+        $target = $this->createStaff($restaurant, 'cashier');
+        $originalHash = $target->password;
+
+        Sanctum::actingAs($admin);
+
+        $this->putJson("/api/admin/users/{$target->id}", [
+            'name' => 'Updated Without Password',
+            'email' => $target->email,
+            'role' => 'kitchen',
+        ])->assertOk();
+
+        $fresh = $target->fresh();
+        $this->assertSame($originalHash, $fresh->password);
+        $this->assertSame('Updated Without Password', $fresh->name);
+        $this->assertSame('kitchen', $fresh->getRoleNames()->first());
+
+        $this->app['auth']->forgetGuards();
+        $this->app['auth']->shouldUse('web');
+        $this->postJson('/api/auth/login', [
+            'email' => $target->email,
+            'password' => 'password',
+        ])->assertOk();
+
+        Sanctum::actingAs($admin);
+
+        $this->putJson("/api/admin/users/{$target->id}", [
+            'name' => 'Updated With Empty Password',
+            'email' => $target->email,
+            'password' => '',
+            'role' => 'cashier',
+        ])->assertOk();
+
+        $fresh = $target->fresh();
+        $this->assertSame($originalHash, $fresh->password);
+        $this->assertSame('Updated With Empty Password', $fresh->name);
+        $this->assertSame('cashier', $fresh->getRoleNames()->first());
+    }
+
+    public function test_admin_can_update_user_password_when_provided(): void
+    {
+        $restaurant = $this->createRestaurant('Restoran A');
+        $admin = $this->createStaff($restaurant, 'admin');
+        $target = $this->createStaff($restaurant, 'cashier');
+        $originalHash = $target->password;
+
+        Sanctum::actingAs($admin);
+
+        $this->putJson("/api/admin/users/{$target->id}", [
+            'name' => 'Password Updated',
+            'email' => $target->email,
+            'password' => 'newpassword123',
+            'role' => 'cashier',
+        ])->assertOk();
+
+        $fresh = $target->fresh();
+        $this->assertNotSame($originalHash, $fresh->password);
+        $this->assertTrue(Hash::check('newpassword123', $fresh->password));
+        $this->assertFalse(Hash::check('password', $fresh->password));
+
+        $this->app['auth']->forgetGuards();
+        $this->app['auth']->shouldUse('web');
+
+        $this->postJson('/api/auth/login', [
+            'email' => $target->email,
+            'password' => 'password',
+        ])->assertUnauthorized();
+
+        $this->postJson('/api/auth/login', [
+            'email' => $target->email,
+            'password' => 'newpassword123',
+        ])->assertOk();
+    }
+
+    public function test_update_user_rejects_invalid_password_and_store_still_requires_password(): void
+    {
+        $restaurant = $this->createRestaurant('Restoran A');
+        $admin = $this->createStaff($restaurant, 'admin');
+        $target = $this->createStaff($restaurant, 'cashier');
+        $originalHash = $target->password;
+
+        Sanctum::actingAs($admin);
+
+        $this->putJson("/api/admin/users/{$target->id}", [
+            'name' => 'Invalid Password',
+            'email' => $target->email,
+            'password' => 'short',
+            'role' => 'cashier',
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('password');
+
+        $this->assertSame($originalHash, $target->fresh()->password);
+
+        $this->postJson('/api/admin/users', [
+            'name' => 'No Password',
+            'email' => 'nopassword@example.com',
+            'role' => 'cashier',
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('password');
+
+        $this->assertDatabaseMissing('users', ['email' => 'nopassword@example.com']);
     }
 }

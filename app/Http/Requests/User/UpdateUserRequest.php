@@ -27,7 +27,7 @@ class UpdateUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($this->user)],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['sometimes', 'nullable', 'string', 'min:8'],
             'role' => ['required', 'string', Rule::in(UserService::ALLOWED_ROLES)],
         ];
     }

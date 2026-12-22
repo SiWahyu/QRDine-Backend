@@ -51,7 +51,10 @@ class UserService
 
         $user->name = $data->name;
         $user->email = $data->email;
-        $user->password = Hash::make($data->password);
+
+        if ($data->password !== null && $data->password !== '') {
+            $user->password = Hash::make($data->password);
+        }
 
         $user->syncRoles($data->role);
         return $user->save();
