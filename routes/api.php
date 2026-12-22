@@ -57,6 +57,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'tenant.user'])->group(funct
         Route::put('/tables/{table}', [\App\Http\Controllers\Api\Admin\TableController::class, 'update']);
         Route::post('/tables/{table}/regenerate-token', [\App\Http\Controllers\Api\Admin\TableController::class, 'regenerateToken']);
 
+        Route::get('/restaurant', [\App\Http\Controllers\Api\Admin\RestaurantController::class, 'show']);
         Route::patch('/restaurant', [\App\Http\Controllers\Api\Admin\RestaurantController::class, 'update']);
 
         Route::get('/users', [\App\Http\Controllers\Api\Admin\UserController::class, 'index']);

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class RestaurantResource extends JsonResource
 {
@@ -18,7 +19,7 @@ class RestaurantResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
-            'logo' => $this->logo,
+            'logo' => $this->logo ? Storage::url($this->logo) : null,
             'tax_percentage' => (float) $this->tax_percentage,
             'service_charge' => (float) $this->service_charge,
             'phone' => $this->phone,

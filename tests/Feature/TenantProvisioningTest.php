@@ -13,6 +13,7 @@ use Database\Seeders\RestaurantSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
@@ -407,6 +408,108 @@ class TenantProvisioningTest extends TestCase
         $this->assertDatabaseHas('tables', ['restaurant_id' => $restaurant->id, 'number' => '1']);
     }
 
+    public function test_admin_can_fetch_own_restaurant_settings(): void
+    {
+        $restaurantA = $this->createRestaurant('Restoran A');
+        $restaurantB = $this->createRestaurant('Restoran B');
+
+        $restaurantA->update([
+            'logo' => 'logos/a.png',
+            'tax_percentage' => 10,
+            'service_charge' => 5,
+            'phone' => '021-A',
+            'address' => 'Jl. Restoran A',
+            'timezone' => 'Asia/Jakarta',
+            'is_active' => true,
+        ]);
+        $restaurantB->update([
+            'logo' => 'logos/b.png',
+            'phone' => '021-B',
+            'address' => 'Jl. Restoran B',
+        ]);
+
+        $adminA = $this->createStaff($restaurantA, 'admin');
+        $adminB = $this->createStaff($restaurantB, 'admin');
+
+        Sanctum::actingAs($adminA);
+
+        $response = $this->getJson('/api/admin/restaurant')
+            ->assertOk()
+            ->assertJsonPath('data.id', $restaurantA->id)
+            ->assertJsonPath('data.name', 'Restoran A')
+            ->assertJsonPath('data.slug', $restaurantA->slug)
+            ->assertJsonPath('data.logo', Storage::url('logos/a.png'))
+            ->assertJsonPath('data.tax_percentage', 10)
+            ->assertJsonPath('data.service_charge', 5)
+            ->assertJsonPath('data.phone', '021-A')
+            ->assertJsonPath('data.address', 'Jl. Restoran A')
+            ->assertJsonPath('data.timezone', 'Asia/Jakarta')
+            ->assertJsonPath('data.is_active', true)
+            ->assertJsonMissingPath('data.owner')
+            ->assertJsonMissingPath('data.tables_count')
+            ->assertJsonMissingPath('data.menus_count')
+            ->assertJsonMissingPath('data.users_count')
+            ->assertJsonMissingPath('data.orders_count');
+
+        $actualKeys = array_keys($response->json('data'));
+        $expectedKeys = [
+            'id',
+            'name',
+            'slug',
+            'logo',
+            'tax_percentage',
+            'service_charge',
+            'phone',
+            'address',
+            'is_active',
+            'timezone',
+        ];
+        sort($actualKeys);
+        sort($expectedKeys);
+
+        $this->assertSame($expectedKeys, $actualKeys);
+        $this->assertStringNotContainsString('Restoran B', $response->getContent());
+        $this->assertStringNotContainsString('021-B', $response->getContent());
+
+        Sanctum::actingAs($adminB);
+
+        $this->getJson('/api/admin/restaurant')
+            ->assertOk()
+            ->assertJsonPath('data.id', $restaurantB->id)
+            ->assertJsonPath('data.name', 'Restoran B')
+            ->assertJsonPath('data.logo', Storage::url('logos/b.png'));
+    }
+
+    public function test_restaurant_settings_show_requires_admin_role_and_auth(): void
+    {
+        $restaurant = $this->createRestaurant('Restoran A');
+        $admin = $this->createStaff($restaurant, 'admin');
+        $kitchen = $this->createStaff($restaurant, 'kitchen');
+        $cashier = $this->createStaff($restaurant, 'cashier');
+
+        $customer = User::factory()->create(['restaurant_id' => null]);
+        $customer->assignRole('customer');
+
+        $this->getJson('/api/admin/restaurant')->assertUnauthorized();
+
+        Sanctum::actingAs($kitchen);
+        $this->getJson('/api/admin/restaurant')->assertForbidden();
+
+        Sanctum::actingAs($cashier);
+        $this->getJson('/api/admin/restaurant')->assertForbidden();
+
+        Sanctum::actingAs($customer);
+        $this->getJson('/api/admin/restaurant')->assertForbidden();
+
+        Sanctum::actingAs($this->createSuperAdmin());
+        $this->getJson('/api/admin/restaurant')->assertForbidden();
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/admin/restaurant')
+            ->assertOk()
+            ->assertJsonPath('data.id', $restaurant->id);
+    }
+
     public function test_restaurant_admin_can_update_own_settings_without_escalating_fields(): void
     {
         $restaurantA = $this->createRestaurant('Restoran A');
@@ -433,7 +536,7 @@ class TenantProvisioningTest extends TestCase
             ->assertJsonPath('data.name', 'Restoran A Baru')
             ->assertJsonPath('data.tax_percentage', 11)
             ->assertJsonPath('data.service_charge', 7)
-            ->assertJsonPath('data.logo', 'logos/a.png')
+            ->assertJsonPath('data.logo', Storage::url('logos/a.png'))
             ->assertJsonPath('data.is_active', true)
             ->assertJsonPath('data.timezone', 'Asia/Jakarta');
 

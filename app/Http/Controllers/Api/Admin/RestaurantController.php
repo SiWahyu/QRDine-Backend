@@ -6,20 +6,23 @@ use App\DTOs\RestaurantUpdateData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Restaurant\UpdateOwnRestaurantRequest;
 use App\Http\Resources\RestaurantResource;
-use App\Models\Restaurant;
 use App\Services\Admin\RestaurantService;
-use App\Support\CurrentRestaurant;
 
 class RestaurantController extends Controller
 {
     public function __construct(private RestaurantService $restaurantService) {}
 
+    public function show()
+    {
+        return response()->json([
+            'data' => RestaurantResource::make($this->restaurantService->findCurrent()),
+        ]);
+    }
+
     public function update(UpdateOwnRestaurantRequest $request)
     {
-        $restaurant = Restaurant::findOrFail(app(CurrentRestaurant::class)->id());
-
         $restaurant = $this->restaurantService->update(
-            $restaurant,
+            $this->restaurantService->findCurrent(),
             RestaurantUpdateData::fromRequest($request)
         );
 
