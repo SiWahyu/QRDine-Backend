@@ -11,7 +11,7 @@ class ExpireCashOrderJob implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public Order $order) {}
+    public function __construct(public int $orderId) {}
 
     /**
      * Execute the job.
@@ -22,7 +22,7 @@ class ExpireCashOrderJob implements ShouldQueue
         $currentRestaurant->set(null);
 
         try {
-            $order = Order::withoutGlobalScopes()->find($this->order->id);
+            $order = Order::withoutGlobalScopes()->find($this->orderId);
 
             if (! $order) {
                 return;

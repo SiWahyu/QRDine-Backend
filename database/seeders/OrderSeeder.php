@@ -161,6 +161,6 @@ class OrderSeeder extends Seeder
         return 'ORD-'.
             now()->subSeconds($offsetSeconds)->format('YmdHis').
             '-'.
-            strtoupper(Str::random(4));
+            strtoupper(Str::random(10));
     }
 }

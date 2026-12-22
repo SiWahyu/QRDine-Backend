@@ -6,9 +6,11 @@ use App\DTOs\UserData;
 use App\Models\User;
 use App\Support\CurrentRestaurant;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class UserService
 {
+    public const ALLOWED_ROLES = ['admin', 'kitchen', 'cashier'];
 
     public function __construct() {}
 
@@ -29,6 +31,7 @@ class UserService
 
     public function store(UserData $data)
     {
+        $this->ensureAllowedRole($data->role);
 
         $user = User::create([
             'restaurant_id' => app(CurrentRestaurant::class)->id(),
@@ -44,6 +47,8 @@ class UserService
 
     public function update(User $user, UserData $data)
     {
+        $this->ensureAllowedRole($data->role);
+
         $user->name = $data->name;
         $user->email = $data->email;
         $user->password = Hash::make($data->password);
@@ -55,5 +60,14 @@ class UserService
     public function delete(User $user)
     {
         return $user->delete();
+    }
+
+    private function ensureAllowedRole(string $role): void
+    {
+        if (! in_array($role, self::ALLOWED_ROLES, true)) {
+            throw ValidationException::withMessages([
+                'role' => ['The selected role is invalid.'],
+            ]);
+        }
     }
 }

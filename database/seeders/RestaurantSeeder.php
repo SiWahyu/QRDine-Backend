@@ -17,19 +17,25 @@ class RestaurantSeeder extends Seeder
         $restaurants = [
             [
                 'name' => 'Warung Sejahtera',
+                'slug' => 'warung-sejahtera',
                 'logo' => null,
                 'tax_percentage' => 10,
                 'service_charge' => 5,
                 'phone' => '021-5550101',
                 'address' => 'Jl. Merdeka No. 10, Jakarta Pusat',
+                'is_active' => true,
+                'timezone' => 'Asia/Jakarta',
             ],
             [
                 'name' => 'Kopi Senja',
+                'slug' => 'kopi-senja',
                 'logo' => null,
                 'tax_percentage' => 11,
                 'service_charge' => 0,
                 'phone' => '022-5550202',
                 'address' => 'Jl. Braga No. 22, Bandung',
+                'is_active' => true,
+                'timezone' => 'Asia/Jakarta',
             ],
         ];
 

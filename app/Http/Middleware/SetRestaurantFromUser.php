@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Restaurant;
 use App\Support\CurrentRestaurant;
 use Closure;
 use Illuminate\Http\Request;
@@ -15,6 +16,12 @@ class SetRestaurantFromUser
 
         if (! $user || $user->restaurant_id === null) {
             abort(403, 'User does not belong to a restaurant.');
+        }
+
+        $restaurant = Restaurant::find($user->restaurant_id);
+
+        if (! $restaurant || ! $restaurant->is_active) {
+            abort(403, 'Restoran tidak aktif');
         }
 
         app(CurrentRestaurant::class)->set((int) $user->restaurant_id);

@@ -34,12 +34,14 @@ class UserSeeder extends Seeder
                 throw new RuntimeException("Restoran '{$restaurantName}' belum ada. Jalankan RestaurantSeeder terlebih dahulu.");
             }
 
-            $this->seedUser("Owner {$restaurantName}", "owner-{$index}@contoh.test", $restaurant->id, 'admin');
+            $owner = $this->seedUser("Owner {$restaurantName}", "owner-{$index}@contoh.test", $restaurant->id, 'admin');
             $this->seedUser("Kasir {$restaurantName}", "kasir-{$index}@contoh.test", $restaurant->id, 'cashier');
             $this->seedUser("Staf Dapur {$restaurantName}", "dapur-{$index}@contoh.test", $restaurant->id, 'kitchen');
+
+            $restaurant->update(['owner_id' => $owner->id]);
         }
 
-        $this->seedUser('Super Admin', 'superadmin@contoh.test', null, 'admin');
+        $this->seedUser('Super Admin', 'superadmin@contoh.test', null, 'super_admin');
         $this->seedUser('Customer 1', 'customer1@contoh.test', null, 'customer');
         $this->seedUser('Customer 2', 'customer2@contoh.test', null, 'customer');
     }

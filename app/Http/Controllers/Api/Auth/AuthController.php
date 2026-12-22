@@ -3,18 +3,26 @@
 namespace App\Http\Controllers\Api\Auth;
 
 use App\DTOs\CustomerData;
+use App\DTOs\RestaurantProvisionData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\CustomerRegisterRequest;
 use App\Http\Requests\Auth\LoginUserRequest;
+use App\Http\Requests\Restaurant\StoreRestaurantRequest;
+use App\Http\Resources\Admin\TableResource;
 use App\Http\Resources\Admin\UserResource;
+use App\Http\Resources\RestaurantResource;
 use App\Services\Auth\AuthService;
+use App\Services\TenantOnboardingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
 
-    public function __construct(private AuthService $authService) {}
+    public function __construct(
+        private AuthService $authService,
+        private TenantOnboardingService $onboardingService,
+    ) {}
 
     public function login(LoginUserRequest $request)
     {
@@ -62,5 +70,21 @@ class AuthController extends Controller
                 'token' => $result['token']
             ]
         ]);
+    }
+
+    public function registerRestaurant(StoreRestaurantRequest $request)
+    {
+        $result = $this->onboardingService->create(
+            RestaurantProvisionData::fromRequest($request)
+        );
+
+        return response()->json([
+            'message' => 'Restaurant registered successfully.',
+            'data' => [
+                'restaurant' => RestaurantResource::make($result['restaurant']),
+                'owner' => UserResource::make($result['owner']->load('roles')),
+                'table' => TableResource::make($result['table']),
+            ],
+        ], 201);
     }
 }

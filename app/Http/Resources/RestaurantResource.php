@@ -17,11 +17,14 @@ class RestaurantResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'slug' => $this->slug,
             'logo' => $this->logo,
             'tax_percentage' => (float) $this->tax_percentage,
             'service_charge' => (float) $this->service_charge,
             'phone' => $this->phone,
             'address' => $this->address,
+            'is_active' => (bool) $this->is_active,
+            'timezone' => $this->timezone,
         ];
     }
 }

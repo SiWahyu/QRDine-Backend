@@ -4,7 +4,6 @@ namespace App\Services\Admin;
 
 use App\DTOs\TableData;
 use App\Models\Table;
-use Illuminate\Support\Str;
 
 class TableService
 {
@@ -32,7 +31,7 @@ class TableService
         return Table::create([
             'restaurant_id' => $data->restaurantId,
             'number' => $data->number,
-            'token' => Str::random(32),
+            'token' => Table::generateUniqueToken(),
         ]);
     }
 
@@ -43,5 +42,14 @@ class TableService
         return $table->update([
             'number' => $data->number,
         ]);
+    }
+
+    public function regenerateToken(Table $table): Table
+    {
+        $table->update([
+            'token' => Table::generateUniqueToken(),
+        ]);
+
+        return $table->fresh();
     }
 }

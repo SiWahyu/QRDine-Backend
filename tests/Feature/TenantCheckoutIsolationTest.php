@@ -389,7 +389,7 @@ class TenantCheckoutIsolationTest extends TestCase
 
         app(CurrentRestaurant::class)->set($restaurantB->id);
 
-        (new \App\Jobs\ExpireCashOrderJob($orderA))->handle();
+        (new \App\Jobs\ExpireCashOrderJob($orderA->id))->handle();
 
         $this->assertNull(app(CurrentRestaurant::class)->id());
     }

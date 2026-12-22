@@ -29,6 +29,10 @@ class SendOrderReceiptJob implements ShouldQueue
 
             $currentRestaurant->set((int) $order->restaurant_id);
 
+            if (blank($order->customer_email)) {
+                return;
+            }
+
             $order->load([
                 'table',
                 'items.menu',

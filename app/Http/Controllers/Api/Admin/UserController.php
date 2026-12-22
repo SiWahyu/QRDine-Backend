@@ -47,6 +47,10 @@ class UserController extends Controller
 
         $data = UserData::fromRequest($request);
 
+        if ($request->user()?->id === $user->id && $data->role !== 'admin') {
+            abort(403, 'You cannot demote your own role.');
+        }
+
         $this->userService->update($user, $data);
 
         return response()->json([
@@ -54,12 +58,16 @@ class UserController extends Controller
         ]);
     }
 
-    public function destroy(User $user)
+    public function destroy(User $user, Request $request)
     {
         $currentRestaurantId = app(CurrentRestaurant::class)->id();
 
         if ($currentRestaurantId === null || (int) $user->restaurant_id !== $currentRestaurantId) {
             abort(404);
+        }
+
+        if ($request->user()?->id === $user->id) {
+            abort(403, 'You cannot delete your own account.');
         }
 
         $this->userService->delete($user);

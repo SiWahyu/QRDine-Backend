@@ -33,28 +33,46 @@ Route::post(
 
 // admin route
 Route::prefix('admin')->middleware(['auth:sanctum', 'tenant.user'])->group(function () {
+    Route::middleware('role:admin|kitchen|cashier')->group(function () {
+        Route::get('/categories', [\App\Http\Controllers\Api\Admin\CategoryController::class, 'index']);
+        Route::get('/categories/{category}', [\App\Http\Controllers\Api\Admin\CategoryController::class, 'show']);
 
-    Route::get('/categories', [\App\Http\Controllers\Api\Admin\CategoryController::class, 'index']);
-    Route::post('/categories', [\App\Http\Controllers\Api\Admin\CategoryController::class, 'store']);
-    Route::get('/categories/{category}', [\App\Http\Controllers\Api\Admin\CategoryController::class, 'show']);
-    Route::put('/categories/{category}', [\App\Http\Controllers\Api\Admin\CategoryController::class, 'update']);
+        Route::get('/menus', [\App\Http\Controllers\Api\Admin\MenuController::class, 'index']);
+        Route::get('/menus/{menu}', [\App\Http\Controllers\Api\Admin\MenuController::class, 'show']);
 
-    Route::get('/menus', [\App\Http\Controllers\Api\Admin\MenuController::class, 'index']);
-    Route::post('/menus', [\App\Http\Controllers\Api\Admin\MenuController::class, 'store']);
-    Route::get('/menus/{menu}', [\App\Http\Controllers\Api\Admin\MenuController::class, 'show']);
-    Route::put('/menus/{menu}', [\App\Http\Controllers\Api\Admin\MenuController::class, 'update']);
+        Route::get('/tables', [\App\Http\Controllers\Api\Admin\TableController::class, 'index']);
+        Route::get('/tables/{table}', [\App\Http\Controllers\Api\Admin\TableController::class, 'show']);
 
-    Route::get('/tables', [\App\Http\Controllers\Api\Admin\TableController::class, 'index']);
-    Route::post('/tables', [\App\Http\Controllers\Api\Admin\TableController::class, 'store']);
-    Route::get('/tables/{table}', [\App\Http\Controllers\Api\Admin\TableController::class, 'show']);
-    Route::put('/tables/{table}', [\App\Http\Controllers\Api\Admin\TableController::class, 'update']);
+        Route::get('/orders', [\App\Http\Controllers\Api\Admin\OrderController::class, 'index']);
+    });
 
-    Route::get('/orders', [\App\Http\Controllers\Api\Admin\OrderController::class, 'index']);
+    Route::middleware('role:admin')->group(function () {
+        Route::post('/categories', [\App\Http\Controllers\Api\Admin\CategoryController::class, 'store']);
+        Route::put('/categories/{category}', [\App\Http\Controllers\Api\Admin\CategoryController::class, 'update']);
 
-    Route::get('/users', [\App\Http\Controllers\Api\Admin\UserController::class, 'index']);
-    Route::post('/users', [\App\Http\Controllers\Api\Admin\UserController::class, 'store']);
-    Route::put('/users/{user}', [\App\Http\Controllers\Api\Admin\UserController::class, 'update']);
-    Route::delete('/users/{user}', [\App\Http\Controllers\Api\Admin\UserController::class, 'destroy']);
+        Route::post('/menus', [\App\Http\Controllers\Api\Admin\MenuController::class, 'store']);
+        Route::put('/menus/{menu}', [\App\Http\Controllers\Api\Admin\MenuController::class, 'update']);
+
+        Route::post('/tables', [\App\Http\Controllers\Api\Admin\TableController::class, 'store']);
+        Route::put('/tables/{table}', [\App\Http\Controllers\Api\Admin\TableController::class, 'update']);
+        Route::post('/tables/{table}/regenerate-token', [\App\Http\Controllers\Api\Admin\TableController::class, 'regenerateToken']);
+
+        Route::patch('/restaurant', [\App\Http\Controllers\Api\Admin\RestaurantController::class, 'update']);
+
+        Route::get('/users', [\App\Http\Controllers\Api\Admin\UserController::class, 'index']);
+        Route::post('/users', [\App\Http\Controllers\Api\Admin\UserController::class, 'store']);
+        Route::put('/users/{user}', [\App\Http\Controllers\Api\Admin\UserController::class, 'update']);
+        Route::delete('/users/{user}', [\App\Http\Controllers\Api\Admin\UserController::class, 'destroy']);
+    });
+});
+
+// superadmin route
+Route::prefix('superadmin')->middleware(['auth:sanctum', 'role:super_admin'])->group(function () {
+    Route::get('/restaurants', [\App\Http\Controllers\Api\SuperAdmin\RestaurantController::class, 'index']);
+    Route::post('/restaurants', [\App\Http\Controllers\Api\SuperAdmin\RestaurantController::class, 'store']);
+    Route::get('/restaurants/{restaurant}', [\App\Http\Controllers\Api\SuperAdmin\RestaurantController::class, 'show']);
+    Route::match(['put', 'patch'], '/restaurants/{restaurant}', [\App\Http\Controllers\Api\SuperAdmin\RestaurantController::class, 'update']);
+    Route::patch('/restaurants/{restaurant}/status', [\App\Http\Controllers\Api\SuperAdmin\RestaurantController::class, 'updateActive']);
 });
 
 // kitchen route
@@ -79,5 +97,8 @@ Route::post('/auth/login', [\App\Http\Controllers\Api\Auth\AuthController::class
 Route::post('/auth/logout', [\App\Http\Controllers\Api\Auth\AuthController::class, 'logout'])->middleware('auth:sanctum');
 // customer register
 Route::post("/auth/register", [\App\Http\Controllers\Api\Auth\AuthController::class, 'register']);
+
+Route::post('/auth/register-restaurant', [\App\Http\Controllers\Api\Auth\AuthController::class, 'registerRestaurant'])
+    ->middleware(\App\Http\Middleware\EnsureSelfSignupEnabled::class);
 
 Route::get("/me", [\App\Http\Controllers\Api\Auth\UserController::class, 'me'])->middleware('auth:sanctum');

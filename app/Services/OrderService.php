@@ -5,6 +5,7 @@ namespace App\Services;
 use App\DTOs\OrderData;
 use App\Events\Order\OrderCreated;
 use App\Events\OrderPaid;
+use App\Events\OrderPaidPublic;
 use App\Jobs\ExpireCashOrderJob;
 use App\Jobs\SendOrderReceiptJob;
 use App\Models\Table;
@@ -109,7 +110,7 @@ class OrderService
             $previousRestaurantId = $currentRestaurant->id();
 
             try {
-                ExpireCashOrderJob::dispatch($order)->delay(now()->addMinutes(15));
+                ExpireCashOrderJob::dispatch($order->id)->delay(now()->addMinutes(15));
             } finally {
                 $currentRestaurant->set($previousRestaurantId);
             }
@@ -123,7 +124,7 @@ class OrderService
         return 'ORD-' .
             now()->format('YmdHis') .
             '-' .
-            strtoupper(Str::random(4));
+            strtoupper(Str::random(10));
     }
 
     public function cancel(string $orderNumber): Order
@@ -241,6 +242,13 @@ class OrderService
             (int) $paidOrder->restaurant_id,
             $paidOrder->order_number
         ));
+
+        broadcast(new OrderPaidPublic(
+            $paidOrder->order_number,
+            $paidOrder->payment_status,
+            $paidOrder->status
+        ));
+
         event(new OrderCreated($paidOrder));
 
         return $paidOrder;

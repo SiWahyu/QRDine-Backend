@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\User;
 
+use App\Services\Admin\UserService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreUserRequest extends FormRequest
 {
@@ -26,7 +28,7 @@ class StoreUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'role' => ['required', 'string', 'in:admin,kitchen'],
+            'role' => ['required', 'string', Rule::in(UserService::ALLOWED_ROLES)],
         ];
     }
 }

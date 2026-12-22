@@ -15,6 +15,12 @@ class RoleSeeder extends Seeder
     {
         Role::insert([
             [
+                'name' => 'super_admin',
+                'guard_name' => 'web',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
                 'name' => 'admin',
                 'guard_name' => 'web',
                 'created_at' => now(),

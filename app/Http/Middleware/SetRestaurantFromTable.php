@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Restaurant;
 use App\Models\Table;
 use App\Support\CurrentRestaurant;
 use Closure;
@@ -20,6 +21,12 @@ class SetRestaurantFromTable
 
         if (! $table) {
             abort(404, 'Table not found.');
+        }
+
+        $restaurant = Restaurant::find($table->restaurant_id);
+
+        if (! $restaurant || ! $restaurant->is_active) {
+            abort(403, 'Restoran sedang tidak aktif');
         }
 
         app(CurrentRestaurant::class)->set((int) $table->restaurant_id);

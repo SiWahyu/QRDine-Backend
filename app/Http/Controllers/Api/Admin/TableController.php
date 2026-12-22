@@ -53,4 +53,14 @@ class TableController extends Controller
             'message' => 'Table updated successfully.',
         ]);
     }
+
+    public function regenerateToken(Table $table)
+    {
+        $table = $this->tableService->regenerateToken($table);
+
+        return response()->json([
+            'message' => 'Table token regenerated successfully.',
+            'data' => TableResource::make($table),
+        ]);
+    }
 }

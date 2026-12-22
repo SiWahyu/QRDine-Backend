@@ -28,7 +28,7 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function createPayment(string $orderNumber)
+    public function createPayment(string $token, string $orderNumber)
     {
 
         $order = Order::where(

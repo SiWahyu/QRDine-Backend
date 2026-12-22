@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Events\Order\OrderCreated;
 use App\Events\Order\OrderUpdate;
 use App\Events\OrderPaid;
+use App\Events\OrderPaidPublic;
 use App\Models\Order;
 use App\Models\Restaurant;
 use App\Models\Table;
 use App\Models\User;
+use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -86,7 +88,25 @@ class RealtimeChannelIsolationTest extends TestCase
         $paidChannels = $paid->broadcastOn();
         $this->assertInstanceOf(PrivateChannel::class, $paidChannels[0]);
         $this->assertSame($expectedChannel, $paidChannels[0]->name);
+        $this->assertSame('order-paid', $paid->broadcastAs());
+        $this->assertSame([
+            'orderNumber' => $orderA->order_number,
+            'restaurant_id' => $restaurantA->id,
+        ], $paid->broadcastWith());
         $this->assertStringNotContainsString($orderB->order_number, json_encode($paid->broadcastWith()));
+
+        $paidPublic = new OrderPaidPublic($orderA->order_number, 'paid', 'confirmed');
+        $paidPublicChannels = $paidPublic->broadcastOn();
+        $this->assertInstanceOf(Channel::class, $paidPublicChannels[0]);
+        $this->assertNotInstanceOf(PrivateChannel::class, $paidPublicChannels[0]);
+        $this->assertSame("order.{$orderA->order_number}", $paidPublicChannels[0]->name);
+        $this->assertSame('order-paid', $paidPublic->broadcastAs());
+        $this->assertSame([
+            'order_number' => $orderA->order_number,
+            'payment_status' => 'paid',
+            'status' => 'confirmed',
+        ], $paidPublic->broadcastWith());
+        $this->assertStringNotContainsString($orderB->order_number, json_encode($paidPublic->broadcastWith()));
     }
 
     public function test_channel_authorization_only_allows_same_restaurant_staff(): void

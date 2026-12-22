@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Table extends Model
 {
@@ -17,6 +18,15 @@ class Table extends Model
         'number',
         'token',
     ];
+
+    public static function generateUniqueToken(): string
+    {
+        do {
+            $token = Str::random(32);
+        } while (static::withoutGlobalScopes()->where('token', $token)->exists());
+
+        return $token;
+    }
 
     public function orders(): HasMany
     {
