@@ -337,7 +337,8 @@ class TenantProvisioningTest extends TestCase
         Sanctum::actingAs($inactiveStaff);
         $this->getJson('/api/admin/categories')
             ->assertForbidden()
-            ->assertJsonPath('message', 'Restoran tidak aktif');
+            ->assertJsonPath('message', 'Restoran tidak aktif')
+            ->assertJsonPath('code', 'restaurant_inactive');
 
         Sanctum::actingAs($activeStaff);
         $this->getJson('/api/admin/categories')->assertOk();
@@ -345,11 +346,121 @@ class TenantProvisioningTest extends TestCase
         app(CurrentRestaurant::class)->set(null);
         $this->getJson("/api/t/{$inactiveTable->token}/menus")
             ->assertForbidden()
-            ->assertJsonPath('message', 'Restoran sedang tidak aktif');
-        $this->getJson("/api/tables/{$inactiveTable->token}")->assertForbidden();
+            ->assertJsonPath('message', 'Restoran sedang tidak aktif')
+            ->assertJsonPath('code', 'restaurant_inactive');
+        $this->getJson("/api/tables/{$inactiveTable->token}")
+            ->assertForbidden()
+            ->assertJsonPath('code', 'restaurant_inactive');
 
         $this->getJson("/api/t/{$activeTable->token}/menus")->assertOk();
         $this->getJson("/api/tables/{$activeTable->token}")->assertOk();
+    }
+
+    public function test_inactive_restaurant_returns_code_for_login_me_and_all_staff_areas(): void
+    {
+        $inactiveRestaurant = $this->createRestaurant('Restoran Tutup', false);
+        $admin = $this->createStaff($inactiveRestaurant, 'admin');
+        $kitchen = $this->createStaff($inactiveRestaurant, 'kitchen');
+        $cashier = $this->createStaff($inactiveRestaurant, 'cashier');
+        $table = $this->createTable($inactiveRestaurant);
+        $order = $this->createOrder($inactiveRestaurant, $table);
+
+        $this->postJson('/api/auth/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Restoran tidak aktif')
+            ->assertJsonPath('code', 'restaurant_inactive');
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/admin/categories')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'restaurant_inactive');
+        $this->getJson('/api/me')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Restoran tidak aktif')
+            ->assertJsonPath('code', 'restaurant_inactive');
+
+        Sanctum::actingAs($kitchen);
+        $this->getJson('/api/kitchen/orders')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'restaurant_inactive');
+        $this->getJson('/api/me')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'restaurant_inactive');
+
+        Sanctum::actingAs($cashier);
+        $this->getJson("/api/cashier/orders/{$order->order_number}")
+            ->assertForbidden()
+            ->assertJsonPath('code', 'restaurant_inactive');
+        $this->getJson('/api/me')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'restaurant_inactive');
+
+        $superAdmin = $this->createSuperAdmin();
+        $customer = User::factory()->forRestaurant($inactiveRestaurant->id)->create();
+        $customer->assignRole('customer');
+
+        $this->app['auth']->forgetGuards();
+        $this->app['auth']->shouldUse('web');
+
+        $this->postJson('/api/auth/login', [
+            'email' => $superAdmin->email,
+            'password' => 'password',
+        ])->assertOk();
+
+        $this->app['auth']->forgetGuards();
+        $this->app['auth']->shouldUse('web');
+
+        $this->postJson('/api/auth/login', [
+            'email' => $customer->email,
+            'password' => 'password',
+        ])->assertOk();
+
+        Sanctum::actingAs($superAdmin);
+        $this->getJson('/api/me')->assertOk();
+
+        Sanctum::actingAs($customer);
+        $this->getJson('/api/me')->assertOk();
+
+        $activeRestaurant = $this->createRestaurant('Restoran Buka');
+        $activeKitchen = $this->createStaff($activeRestaurant, 'kitchen');
+        $activeAdmin = $this->createStaff($activeRestaurant, 'admin');
+
+        Sanctum::actingAs($activeKitchen);
+        $this->getJson('/api/admin/users')
+            ->assertForbidden()
+            ->assertJsonMissingPath('code');
+
+        Sanctum::actingAs($activeAdmin);
+        $this->getJson('/api/kitchen/orders')
+            ->assertForbidden()
+            ->assertJsonMissingPath('code');
+
+        $inactiveRestaurant->update(['is_active' => true]);
+
+        $this->app['auth']->forgetGuards();
+        $this->app['auth']->shouldUse('web');
+
+        $this->postJson('/api/auth/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])->assertOk();
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/admin/categories')->assertOk();
+        $this->getJson('/api/me')->assertOk();
+
+        Sanctum::actingAs($kitchen);
+        $this->getJson('/api/kitchen/orders')->assertOk();
+
+        Sanctum::actingAs($cashier);
+        $this->getJson("/api/cashier/orders/{$order->order_number}")->assertOk();
+
+        app(CurrentRestaurant::class)->set(null);
+        $this->getJson("/api/t/{$table->token}/menus")->assertOk();
+        $this->getJson("/api/tables/{$table->token}")->assertOk();
     }
 
     public function test_inactive_restaurant_does_not_block_midtrans_webhook(): void

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Restaurant;
 use App\Support\CurrentRestaurant;
+use App\Support\RestaurantAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +22,7 @@ class SetRestaurantFromUser
         $restaurant = Restaurant::find($user->restaurant_id);
 
         if (! $restaurant || ! $restaurant->is_active) {
-            abort(403, 'Restoran tidak aktif');
+            return RestaurantAccess::inactiveResponse('Restoran tidak aktif');
         }
 
         app(CurrentRestaurant::class)->set((int) $user->restaurant_id);

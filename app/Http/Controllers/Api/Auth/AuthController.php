@@ -13,6 +13,7 @@ use App\Http\Resources\Admin\UserResource;
 use App\Http\Resources\RestaurantResource;
 use App\Services\Auth\AuthService;
 use App\Services\TenantOnboardingService;
+use App\Support\RestaurantAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -34,6 +35,12 @@ class AuthController extends Controller
         }
 
         $user = Auth::user();
+
+        if (RestaurantAccess::isInactiveForStaff($user)) {
+            Auth::logout();
+
+            return RestaurantAccess::inactiveResponse();
+        }
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
