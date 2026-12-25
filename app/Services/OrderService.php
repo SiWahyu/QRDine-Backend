@@ -32,7 +32,8 @@ class OrderService
                 ->pluck('menu_id')
                 ->unique();
 
-            $menus = Menu::whereIn('id', $menuIds)
+            $menus = Menu::with('category')
+                ->whereIn('id', $menuIds)
                 ->where('restaurant_id', $table->restaurant_id)
                 ->get()
                 ->keyBy('id');
@@ -40,6 +41,18 @@ class OrderService
             if ($menus->count() !== $menuIds->count()) {
                 throw ValidationException::withMessages([
                     'items' => ['One or more menus do not belong to this restaurant.'],
+                ]);
+            }
+
+            $unavailableMenu = $menus->first(
+                fn (Menu $menu) => ! $menu->is_available
+                    || ! $menu->category
+                    || ! $menu->category->is_active
+            );
+
+            if ($unavailableMenu !== null) {
+                throw ValidationException::withMessages([
+                    'items' => ["Menu {$unavailableMenu->name} sedang tidak tersedia."],
                 ]);
             }
 
@@ -82,6 +95,7 @@ class OrderService
                 $orderItems[] = [
                     'order_id' => $order->id,
                     'menu_id' => $menu->id,
+                    'menu_name' => $menu->name,
                     'quantity' => $item['quantity'],
                     'price' => $menu->price,
                     'subtotal' => $menu->price * $item['quantity'],

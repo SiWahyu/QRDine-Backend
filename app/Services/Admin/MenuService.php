@@ -63,4 +63,13 @@ class MenuService
 
         return $menu->update($menuData);
     }
+
+    public function updateAvailability(Menu $menu, bool $isAvailable): Menu
+    {
+        $menu->update([
+            'is_available' => $isAvailable,
+        ]);
+
+        return $menu->fresh();
+    }
 }

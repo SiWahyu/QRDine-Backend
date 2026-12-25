@@ -46,6 +46,10 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'tenant.user'])->group(funct
         Route::get('/orders', [\App\Http\Controllers\Api\Admin\OrderController::class, 'index']);
     });
 
+    Route::middleware('role:admin|kitchen')->group(function () {
+        Route::patch('/menus/{menu}/availability', [\App\Http\Controllers\Api\Admin\MenuController::class, 'updateAvailability']);
+    });
+
     Route::middleware('role:admin')->group(function () {
         Route::post('/categories', [\App\Http\Controllers\Api\Admin\CategoryController::class, 'store']);
         Route::put('/categories/{category}', [\App\Http\Controllers\Api\Admin\CategoryController::class, 'update']);
@@ -59,6 +63,8 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'tenant.user'])->group(funct
 
         Route::get('/restaurant', [\App\Http\Controllers\Api\Admin\RestaurantController::class, 'show']);
         Route::patch('/restaurant', [\App\Http\Controllers\Api\Admin\RestaurantController::class, 'update']);
+
+        Route::get('/reports/sales', [\App\Http\Controllers\Api\Admin\ReportController::class, 'sales']);
 
         Route::get('/users', [\App\Http\Controllers\Api\Admin\UserController::class, 'index']);
         Route::post('/users', [\App\Http\Controllers\Api\Admin\UserController::class, 'store']);

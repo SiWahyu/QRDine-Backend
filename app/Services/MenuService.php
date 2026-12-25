@@ -8,6 +8,8 @@ class MenuService
 {
     public function getMenus()
     {
-        return Menu::with('category')->get();
+        return Menu::with('category')
+            ->whereHas('category', fn ($query) => $query->where('is_active', true))
+            ->get();
     }
 }

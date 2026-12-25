@@ -11,7 +11,7 @@ class CategoryController extends Controller
 {
     public function index()
     {
-        $categories = Category::all();
+        $categories = Category::query()->where('is_active', true)->get();
         return CategoryResource::collection($categories);
     }
 }

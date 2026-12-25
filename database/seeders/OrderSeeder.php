@@ -104,6 +104,7 @@ class OrderSeeder extends Seeder
 
                         $lines[] = [
                             'menu_id' => $menu->id,
+                            'menu_name' => $menu->name,
                             'quantity' => $item['quantity'],
                             'price' => $menu->price,
                             'subtotal' => $lineSubtotal,
@@ -144,6 +145,7 @@ class OrderSeeder extends Seeder
                         OrderItem::create([
                             'order_id' => $order->id,
                             'menu_id' => $line['menu_id'],
+                            'menu_name' => $line['menu_name'],
                             'quantity' => $line['quantity'],
                             'price' => $line['price'],
                             'subtotal' => $line['subtotal'],

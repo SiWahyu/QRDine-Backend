@@ -10,6 +10,7 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id',
         'menu_id',
+        'menu_name',
         'quantity',
         'price',
         'subtotal',
