@@ -24,15 +24,25 @@ class SetRestaurantFromTable
             abort(404, 'Table not found.');
         }
 
-        $restaurant = Restaurant::find($table->restaurant_id);
+        $restaurant = Restaurant::query()
+            ->with('subscription.plan')
+            ->find($table->restaurant_id);
 
         if (! $restaurant || ! $restaurant->is_active) {
             return RestaurantAccess::inactiveResponse('Restoran sedang tidak aktif');
         }
 
+        $subscription = $restaurant->subscription;
+
+        if ($subscription === null || $subscription->effectiveStatus() === 'expired') {
+            return RestaurantAccess::subscriptionExpiredResponse();
+        }
+
         app(CurrentRestaurant::class)->set((int) $table->restaurant_id);
         $request->attributes->set('table', $table);
 
-        return $next($request);
+        $response = $next($request);
+
+        return RestaurantAccess::applyGraceHeaders($response, $subscription);
     }
 }

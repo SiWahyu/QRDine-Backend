@@ -16,9 +16,19 @@ class UserController extends Controller
             return RestaurantAccess::inactiveResponse();
         }
 
+        $subscription = null;
+
+        if (RestaurantAccess::isStaff($user)) {
+            $subscription = RestaurantAccess::subscriptionForRestaurantId($user->restaurant_id);
+
+            if ($subscription === null || $subscription->effectiveStatus() === 'expired') {
+                return RestaurantAccess::subscriptionExpiredResponse();
+            }
+        }
+
         $restaurant = $user->restaurant_id !== null ? $user->restaurant : null;
 
-        return response()->json([
+        $response = response()->json([
             'user' => [
                 'name' => $user->name,
                 'email' => $user->email,
@@ -27,5 +37,7 @@ class UserController extends Controller
                 'restaurant_name' => $restaurant?->name,
             ],
         ]);
+
+        return RestaurantAccess::applyGraceHeaders($response, $subscription);
     }
 }

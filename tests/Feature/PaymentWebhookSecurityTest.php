@@ -24,7 +24,7 @@ class PaymentWebhookSecurityTest extends TestCase
 
     private function createOrder(): Order
     {
-        $restaurant = Restaurant::create([
+        $restaurant = Restaurant::factory()->create([
             'name' => 'Restoran A',
             'tax_percentage' => 10,
             'service_charge' => 5,

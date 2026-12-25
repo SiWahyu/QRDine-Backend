@@ -19,14 +19,24 @@ class SetRestaurantFromUser
             abort(403, 'User does not belong to a restaurant.');
         }
 
-        $restaurant = Restaurant::find($user->restaurant_id);
+        $restaurant = Restaurant::query()
+            ->with('subscription.plan')
+            ->find($user->restaurant_id);
 
         if (! $restaurant || ! $restaurant->is_active) {
             return RestaurantAccess::inactiveResponse('Restoran tidak aktif');
         }
 
+        $subscription = $restaurant->subscription;
+
+        if ($subscription === null || $subscription->effectiveStatus() === 'expired') {
+            return RestaurantAccess::subscriptionExpiredResponse();
+        }
+
         app(CurrentRestaurant::class)->set((int) $user->restaurant_id);
 
-        return $next($request);
+        $response = $next($request);
+
+        return RestaurantAccess::applyGraceHeaders($response, $subscription);
     }
 }

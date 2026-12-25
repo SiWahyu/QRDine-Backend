@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Restaurant;
+use App\Support\SubscriptionProvisioner;
 use Database\Seeders\Concerns\GuardsAgainstProduction;
 use Illuminate\Database\Seeder;
 
@@ -40,10 +41,12 @@ class RestaurantSeeder extends Seeder
         ];
 
         foreach ($restaurants as $restaurant) {
-            Restaurant::updateOrCreate(
+            $model = Restaurant::updateOrCreate(
                 ['name' => $restaurant['name']],
                 $restaurant
             );
+
+            SubscriptionProvisioner::pilot($model);
         }
     }
 }

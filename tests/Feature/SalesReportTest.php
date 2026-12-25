@@ -34,7 +34,7 @@ class SalesReportTest extends TestCase
 
     private function createRestaurant(string $name, string $timezone = 'Asia/Jakarta'): Restaurant
     {
-        return Restaurant::create([
+        return Restaurant::factory()->create([
             'name' => $name,
             'slug' => Restaurant::generateUniqueSlug($name),
             'tax_percentage' => 10,

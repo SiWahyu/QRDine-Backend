@@ -37,7 +37,7 @@ class TenantProvisioningTest extends TestCase
 
     private function createRestaurant(string $name, bool $isActive = true): Restaurant
     {
-        return Restaurant::create([
+        return Restaurant::factory()->create([
             'name' => $name,
             'slug' => Restaurant::generateUniqueSlug($name),
             'tax_percentage' => 10,

@@ -20,7 +20,7 @@ class QueueJobTenantContextTest extends TestCase
 
     private function createRestaurant(string $name): Restaurant
     {
-        return Restaurant::create([
+        return Restaurant::factory()->create([
             'name' => $name,
             'tax_percentage' => 10,
             'service_charge' => 5,

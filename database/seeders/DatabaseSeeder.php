@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
         try {
             $this->call([
                 RoleSeeder::class,
+                PlanSeeder::class,
                 RestaurantSeeder::class,
                 CategorySeeder::class,
                 MenuSeeder::class,

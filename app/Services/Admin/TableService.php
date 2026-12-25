@@ -4,13 +4,14 @@ namespace App\Services\Admin;
 
 use App\DTOs\TableData;
 use App\Models\Table;
+use App\Services\PlanLimitService;
 
 class TableService
 {
     /**
      * Create a new class instance.
      */
-    public function __construct() {}
+    public function __construct(private readonly PlanLimitService $planLimitService) {}
 
     public function getAll()
     {
@@ -27,6 +28,7 @@ class TableService
 
     public function store(TableData $data): Table
     {
+        $this->planLimitService->ensureCanCreate($data->restaurantId, 'tables');
 
         return Table::create([
             'restaurant_id' => $data->restaurantId,

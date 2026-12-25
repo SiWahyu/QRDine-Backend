@@ -4,7 +4,9 @@ namespace App\Services\Admin;
 
 use App\DTOs\MenuData;
 use App\Models\Menu;
+use App\Services\PlanLimitService;
 use App\Services\SlugService;
+use App\Support\CurrentRestaurant;
 use Illuminate\Support\Facades\Storage;
 
 class MenuService
@@ -12,7 +14,10 @@ class MenuService
     /**
      * Create a new class instance.
      */
-    public function __construct(private readonly SlugService  $slugService) {}
+    public function __construct(
+        private readonly SlugService $slugService,
+        private readonly PlanLimitService $planLimitService,
+    ) {}
 
     public function getAll()
     {
@@ -24,6 +29,8 @@ class MenuService
 
     public function store(MenuData $data): Menu
     {
+        $this->planLimitService->ensureCanCreate(app(CurrentRestaurant::class)->id(), 'menus');
+
         $imagePath = $data->image->store('menus', 'public');
 
         return Menu::create([

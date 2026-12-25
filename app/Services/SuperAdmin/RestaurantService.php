@@ -49,7 +49,7 @@ class RestaurantService
     private function baseQuery(): Builder
     {
         return Restaurant::query()
-            ->with('owner:id,name,email')
+            ->with(['owner:id,name,email', 'subscription.plan'])
             ->withCount([
                 'tables' => fn (Builder $query) => $query->withoutGlobalScopes([RestaurantScope::class]),
                 'menus' => fn (Builder $query) => $query->withoutGlobalScopes([RestaurantScope::class]),

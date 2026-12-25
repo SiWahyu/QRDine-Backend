@@ -42,15 +42,29 @@ class AuthController extends Controller
             return RestaurantAccess::inactiveResponse();
         }
 
+        $subscription = null;
+
+        if (RestaurantAccess::isStaff($user)) {
+            $subscription = RestaurantAccess::subscriptionForRestaurantId($user->restaurant_id);
+
+            if ($subscription === null || $subscription->effectiveStatus() === 'expired') {
+                Auth::logout();
+
+                return RestaurantAccess::subscriptionExpiredResponse();
+            }
+        }
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
-        return response()->json([
+        $response = response()->json([
             'message' => 'Login successful',
             'data' => [
                 'user' => UserResource::make($user),
                 'token' => $token
             ]
         ]);
+
+        return RestaurantAccess::applyGraceHeaders($response, $subscription);
     }
 
     public function logout(Request $request)

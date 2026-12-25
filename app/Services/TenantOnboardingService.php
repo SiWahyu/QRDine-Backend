@@ -6,6 +6,7 @@ use App\DTOs\RestaurantProvisionData;
 use App\Models\Restaurant;
 use App\Models\Table;
 use App\Models\User;
+use App\Support\SubscriptionProvisioner;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
@@ -52,6 +53,8 @@ class TenantOnboardingService
                 'number' => '1',
                 'token' => Table::generateUniqueToken(),
             ]);
+
+            SubscriptionProvisioner::trial($restaurant);
 
             return [
                 'restaurant' => $restaurant->fresh(),

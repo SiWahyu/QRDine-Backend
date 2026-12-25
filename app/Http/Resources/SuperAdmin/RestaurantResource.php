@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\SuperAdmin;
 
+use App\Support\SubscriptionSummary;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,6 +34,13 @@ class RestaurantResource extends JsonResource
             'menus_count' => $this->whenCounted('menus'),
             'users_count' => $this->whenCounted('users'),
             'orders_count' => $this->whenCounted('orders'),
+            'subscription' => $this->whenLoaded('subscription', function () {
+                return SubscriptionSummary::for($this->subscription, [
+                    'tables' => (int) ($this->tables_count ?? 0),
+                    'menus' => (int) ($this->menus_count ?? 0),
+                    'users' => (int) ($this->users_count ?? 0),
+                ]);
+            }),
             'created_at' => $this->created_at?->toISOString(),
         ];
     }

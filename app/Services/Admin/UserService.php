@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\DTOs\UserData;
 use App\Models\User;
+use App\Services\PlanLimitService;
 use App\Support\CurrentRestaurant;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -12,7 +13,7 @@ class UserService
 {
     public const ALLOWED_ROLES = ['admin', 'kitchen', 'cashier'];
 
-    public function __construct() {}
+    public function __construct(private readonly PlanLimitService $planLimitService) {}
 
     public function getAll()
     {
@@ -32,6 +33,7 @@ class UserService
     public function store(UserData $data)
     {
         $this->ensureAllowedRole($data->role);
+        $this->planLimitService->ensureCanCreate(app(CurrentRestaurant::class)->id(), 'users');
 
         $user = User::create([
             'restaurant_id' => app(CurrentRestaurant::class)->id(),

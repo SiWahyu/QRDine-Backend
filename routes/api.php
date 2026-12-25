@@ -65,6 +65,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'tenant.user'])->group(funct
         Route::patch('/restaurant', [\App\Http\Controllers\Api\Admin\RestaurantController::class, 'update']);
 
         Route::get('/reports/sales', [\App\Http\Controllers\Api\Admin\ReportController::class, 'sales']);
+        Route::get('/subscription', [\App\Http\Controllers\Api\Admin\SubscriptionController::class, 'show']);
 
         Route::get('/users', [\App\Http\Controllers\Api\Admin\UserController::class, 'index']);
         Route::post('/users', [\App\Http\Controllers\Api\Admin\UserController::class, 'store']);
@@ -75,11 +76,19 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'tenant.user'])->group(funct
 
 // superadmin route
 Route::prefix('superadmin')->middleware(['auth:sanctum', 'role:super_admin'])->group(function () {
+    Route::get('/plans', [\App\Http\Controllers\Api\SuperAdmin\PlanController::class, 'index']);
+    Route::post('/plans', [\App\Http\Controllers\Api\SuperAdmin\PlanController::class, 'store']);
+    Route::get('/plans/{plan}', [\App\Http\Controllers\Api\SuperAdmin\PlanController::class, 'show']);
+    Route::match(['put', 'patch'], '/plans/{plan}', [\App\Http\Controllers\Api\SuperAdmin\PlanController::class, 'update']);
+
     Route::get('/restaurants', [\App\Http\Controllers\Api\SuperAdmin\RestaurantController::class, 'index']);
     Route::post('/restaurants', [\App\Http\Controllers\Api\SuperAdmin\RestaurantController::class, 'store']);
     Route::get('/restaurants/{restaurant}', [\App\Http\Controllers\Api\SuperAdmin\RestaurantController::class, 'show']);
     Route::match(['put', 'patch'], '/restaurants/{restaurant}', [\App\Http\Controllers\Api\SuperAdmin\RestaurantController::class, 'update']);
     Route::patch('/restaurants/{restaurant}/status', [\App\Http\Controllers\Api\SuperAdmin\RestaurantController::class, 'updateActive']);
+    Route::get('/restaurants/{restaurant}/subscription', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'show']);
+    Route::put('/restaurants/{restaurant}/subscription', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'update']);
+    Route::post('/restaurants/{restaurant}/subscription/payments', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'storePayment']);
 });
 
 // kitchen route
